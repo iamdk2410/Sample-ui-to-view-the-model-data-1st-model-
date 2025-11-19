@@ -1,0 +1,140 @@
+<style>
+:root {
+ /* Color Palette */
+--light-bg: linear-gradient(135deg, #005a4d, #009688, #80cbc4); /* Teal/Mint Gradient */
+ --card-bg-light: rgba(255, 255, 255, 0.2);
+ --text-light: #ffffff;
+--border-light: rgba(255, 255, 255, 0.3);
+ 
+/* Status Colors */
+--status-good: #a5d6a7;  /* Light Green */
+ --status-warn: #ffcc80; /* Light Orange */
+  --status-danger: #ef9a9a; /* Light Red */
+ }
+
+ body {
+ background: var(--light-bg);
+color: var(--text-light);
+ font-family: 'Poppins', sans-serif;
+  min-height: 100vh;
+ overflow-x: hidden;
+ transition: background 0.8s ease, color 0.5s ease;
+ }
+
+ .dashboard-card {
+ background: var(--card-bg-light);
+ border-radius: 16px;
+ padding: 20px;
+ box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2); /* Slightly stronger shadow */
+ backdrop-filter: blur(10px);
+ border: 1px solid var(--border-light);
+ transition: transform 0.3s ease;
+ height: 100%;
+ opacity: 0;
+ transform: translateY(20px);
+ animation: slideIn 0.6s ease-out forwards;
+ }
+ 
+ .dashboard-card:hover {
+ transform: translateY(-3px); /* Reduced hover lift */
+ }
+
+ h1 {
+ font-weight: 700;
+ }
+
+ .header-logo {
+ height: 60px;
+ width: auto;
+ }
+
+ .sensor-card-small {
+ text-align: left;
+ padding: 15px;
+ }
+
+ .sensor-label {
+ font-size: 0.9rem;
+ font-weight: 300;
+ opacity: 0.9;
+ display: flex;
+ align-items: center;
+ }
+ .sensor-label i {
+ font-size: 1.1rem;
+ margin-right: 8px;
+ }
+
+ .sensor-value {
+ font-size: 2rem;
+ font-weight: 600;
+ line-height: 1.2;
+ margin-top: 5px;
+ }
+
+ /* Model Headers */
+ .model-header {
+font-size: 1.2rem;
+ font-weight: 600;
+ margin-bottom: 10px;
+}
+ .outdoor-color { color: var(--status-warn); } 
+  .indoor-color { color: #90caf9; } /* Cool color for indoor */
+
+ /* Skeleton loader */
+ .skeleton-loader {
+ display: inline-block;
+/* Improved contrast for loader gradient */
+ background: linear-gradient(90deg, rgba(255,255,255,0.1) 25%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0.1) 75%);
+ background-size: 200% 100%;
+ border-radius: 8px;
+ animation: shimmer 1.5s infinite linear;
+ color: transparent !important; /* Force transparent text during loading */
+min-width: 80px;
+ height: 1.2em; /* Ensure height for proper display */
+ }
+
+ /* Animation for data update */
+ .value-flash {
+animation: flash 0.6s ease-out;
+ }
+ #eco-bar {
+ height: 25px;
+  border-radius: 12px;
+ overflow: hidden;
+background: rgba(0, 0, 0, 0.2); 
+ }
+#eco-fill {
+ height: 100%;
+ width: 0%;
+ background: var(--status-good);
+ transition: width 1s cubic-bezier(0.23, 1, 0.32, 1), background 1s ease;
+ }
+#eco-status { font-weight: 600;
+ font-size: 1.5rem;
+ transition: color 1s ease;
+ }
+
+ #chart-container {
+position: relative;
+ height: 280px;
+ }
+
+ /* Staggered load-in animation */
+ @keyframes slideIn {
+ to {
+ opacity: 1;
+transform: translateY(0);
+ }
+ }
+
+ @keyframes shimmer {
+ 0% { background-position: 200% 0; }
+ 100% { background-position: -200% 0; }
+ }
+
+ @keyframes flash {
+ 0% { background-color: rgba(255, 255, 255, 0.4); transform: scale(1.05); } /* Brighter flash */
+100% { background-color: transparent; transform: scale(1); }
+ }
+ </style>

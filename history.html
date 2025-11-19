@@ -42,6 +42,7 @@
     th {
       cursor: pointer;
       font-weight: 600;
+      white-space: nowrap;
     }
     th:hover {
       background: rgba(255, 255, 255, 0.1);
@@ -56,32 +57,33 @@
     .back-link:hover { text-decoration: underline; }
 
     .header-logo {
-      height: 100px; /* Increased logo size */
+      height: 60px;
       width: auto;
     }
 
-    /* Removed #toggle-btn styles */
+    .indoor-badge { background-color: #90caf9; color: #1565c0; padding: 4px 8px; border-radius: 8px; font-weight: 600; }
+    .outdoor-badge { background-color: #ffcc80; color: #e65100; padding: 4px 8px; border-radius: 8px; font-weight: 600; }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- MODIFIED HEADER --><header class="row my-3 align-items-center">
+    <!-- MODIFIED HEADER -->
+    <header class="row my-3 align-items-center">
       <div class="col-md-6 text-center text-md-start d-flex align-items-center justify-content-center justify-content-md-start">
-        <img src="images-removebg-preview.png" alt="Logo" class="header-logo me-3">
+        <img src="https://placehold.co/60x60/009688/ffffff?text=ECO" alt="Logo" class="header-logo me-3 rounded-circle">
         <h1 class="mb-0">📜 Sensor Reading History</h1>
       </div>
-      <div class="col-md-8 text-center text-md-start mt-2 mt-md-0">
+      <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
         <a href="index.html" class="back-link me-3"><i class="bi bi-arrow-left-circle"></i> Back to Live Dashboard</a>
       </div>
-      <div class="col-md-4 text-center text-md-end mt-2 mt-md-0">
-        <!-- Removed Toggle Button --></div>
     </header>
 
-    <!-- REMOVED OLD H1 AND P-TAG --><div class="table-responsive table-container mt-4">
+    <div class="table-responsive table-container mt-4">
       <table class="table text-white mb-0">
         <thead>
           <tr>
-            <!-- Updated sortTable indices --><th onclick="sortTable(0)">Date & Time <i class="bi bi-arrow-down-up small"></i></th>
+            <th onclick="sortTable(0)">Date & Time <i class="bi bi-arrow-down-up small"></i></th>
+            <th onclick="sortTable(1)">Model <i class="bi bi-arrow-down-up small"></i></th>
             <th onclick="sortTable(2)">CO₂ (ppm) <i class="bi bi-arrow-down-up small"></i></th>
             <th onclick="sortTable(3)">Temp (°C) <i class="bi bi-arrow-down-up small"></i></th>
             <th onclick="sortTable(4)">Humidity (%) <i class="bi bi-arrow-down-up small"></i></th>
@@ -90,34 +92,40 @@
           </tr>
         </thead>
         <tbody id="table-body">
-          <tr><td colspan="6" class="text-center p-5">Fetching history from API...</td></tr>
+          <tr><td colspan="7" class="text-center p-5">Fetching history from API...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
   <script>
-    const API_URL = "https://ecochain-iot-backend.onrender.com/api/data";
+    // Updated API URL to fetch combined history
+    const API_HISTORY_URL = "https://ecochain-iot-backend.onrender.com/api/data/history";
     const tbody = document.getElementById("table-body");
-    let allHistoryData = []; // To store fetched data
-    let sortDirection = -1; // Start with newest first
+    let allHistoryData = []; 
+    let sortDirection = 1; // 1 for descending (newest first), -1 for ascending
 
     /**
      * Fetches data from the API and renders the table
      */
     async function fetchAndRenderHistory() {
       try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+        const response = await fetch(API_HISTORY_URL);
+        if (!response.ok) {
+            // Throw a more specific error including the status code
+            throw new Error(`HTTP Error: ${response.status}`);
+        }
         
+        // This will be a combined array of indoor and outdoor records
         allHistoryData = await response.json();
         
-        // Initially sort by timestamp (newest first)
-        sortTable(0); 
+        // Initial sort: Date & Time, descending (newest first)
+        sortTable(0, true); 
 
       } catch (error) {
         console.error("Fetch Error:", error);
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger p-5">Could not load data: ${error.message}</td></tr>`;
+        // Display the error message including the status code
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger p-5">Could not load data: ${error.message}. Please check your backend service is running and the ${API_HISTORY_URL} route is correct.</td></tr>`;
       }
     }
 
@@ -126,59 +134,69 @@
      * @param {Array} data - The array of sensor data to render
      */
     function renderTable(data) {
-      tbody.innerHTML = ''; // Clear table
+      tbody.innerHTML = ''; 
       if (data.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center p-5">No records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center p-5">No records found.</td></tr>`;
         return;
       }
 
       data.forEach(row => {
         const tr = document.createElement("tr");
         
-        // Parse timestamp
         const ts = new Date(row.timestamp);
         const dateStr = ts.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' });
-        const timeStr = ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const timeStr = ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-        // Handle optional pressure field
-        const pressureStr = (row.pressure !== undefined) ? `${Number(row.pressure).toFixed(1)} hPa` : "N/A";
-        
+        const formatVal = (val, fixed = 1, unit = '') => {
+            return (val !== undefined && val !== null) ? `${Number(val).toFixed(fixed)} ${unit}` : "N/A";
+        };
+
+        const modelDisplay = row.model === 'indoor' 
+            ? '<span class="indoor-badge">Indoor (ESP8266)</span>'
+            : '<span class="outdoor-badge">Outdoor (ESP32)</span>';
+
         tr.innerHTML = `
           <td>${dateStr}<br><small class="opacity-75">${timeStr}</small></td>
-          <td>${(row.co2 !== undefined) ? Number(row.co2).toFixed(0) : "--"}</td>
-          <td>${(row.temperature !== undefined) ? Number(row.temperature).toFixed(1) : "--"}</td>
-          <td>${(row.humidity !== undefined) ? Number(row.humidity).toFixed(1) : "--"}</td>
-          <td>${pressureStr}</td>
-          <td>${(row.light !== undefined) ? Number(row.light).toFixed(1) : "--"}</td>`;
+          <td>${modelDisplay}</td>
+          <td>${formatVal(row.co2, 0)}</td>
+          <td>${formatVal(row.temperature, 1, '°C')}</td>
+          <td>${formatVal(row.humidity, 1, '%')}</td>
+          <td>${formatVal(row.pressure, 1, 'hPa')}</td>
+          <td>${formatVal(row.light, 1, 'lux')}</td>`;
         tbody.appendChild(tr);
       });
     }
 
     /**
      * Sorts the global allHistoryData array and re-renders the table
-     * @param {number} n - The column index to sort by
+     * @param {number} n - The column index to sort by 
+     * @param {boolean} initialSort - true if this is the initial load sort
      */
-    function sortTable(n) {
-      sortDirection *= -1; // Flip direction
+    function sortTable(n, initialSort = false) {
+      if (!initialSort) {
+        sortDirection *= -1;
+      }
       
       allHistoryData.sort((a, b) => {
         let aVal, bVal;
+        
+        // Map table index to data field
         switch (n) {
-          case 0: // Date & Time (use timestamp)
-            aVal = new Date(a.timestamp);
-            bVal = new Date(b.timestamp);
-            break;
-          case 2: aVal = a.co2; bVal = b.co2; break;
-          case 3: aVal = a.temperature; bVal = b.temperature; break;
-          case 4: aVal = a.humidity; bVal = b.humidity; break;
-          case 5: aVal = a.pressure; bVal = b.pressure; break;
-          case 6: aVal = a.light; bVal = b.light; break;
+          case 0: aVal = new Date(a.timestamp); bVal = new Date(b.timestamp); break; // Date & Time
+          case 1: aVal = a.model; bVal = b.model; break;                           // Model
+          case 2: aVal = a.co2; bVal = b.co2; break;                               // CO2
+          case 3: aVal = a.temperature; bVal = b.temperature; break;               // Temp
+          case 4: aVal = a.humidity; bVal = b.humidity; break;                     // Humidity
+          case 5: aVal = a.pressure; bVal = b.pressure; break;                     // Pressure
+          case 6: aVal = a.light; bVal = b.light; break;                           // Light
           default: return 0;
         }
 
-        // Handle missing values
-        aVal = aVal === undefined ? -Infinity : aVal;
-        bVal = bVal === undefined ? -Infinity : bVal;
+        // Handle missing or undefined/null values for safe numeric sorting, otherwise rely on string comparison
+        if (typeof aVal === 'number' || aVal instanceof Date) {
+            aVal = aVal === undefined || aVal === null ? -Infinity : aVal;
+            bVal = bVal === undefined || bVal === null ? -Infinity : bVal;
+        }
 
         if (aVal < bVal) return -1 * sortDirection;
         if (aVal > bVal) return 1 * sortDirection;
@@ -189,10 +207,9 @@
     }
     
     // --- STARTUP ---
-    // Removed toggleBtn event listener and initial check
-    
-    // Initial fetch
-    fetchAndRenderHistory();
+    window.onload = fetchAndRenderHistory;
   </script>
+
+  <!-- Bootstrap JS Bundle --><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
